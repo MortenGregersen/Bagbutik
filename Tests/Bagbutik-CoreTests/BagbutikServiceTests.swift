@@ -144,16 +144,33 @@ import FoundationNetworking
         XCTAssertEqual(response.date, date)
     }
 
-    func testDateDecoding_InvalidDate() async throws {
-        let jsonString = """
-        {
-            "date": "invalid-date"
-        }
-        """
+    func testDateDecoding_DateOnly() async throws {
         let request: Request<CrazyDatesResponse, ErrorResponse> = .getCrazyDates()
-        try setUpService(responsesByUrl: [try request.asUrlRequest().url!: (data: Data(jsonString.utf8), type: .http(statusCode: 200))])
-        await XCTAssertAsyncThrowsError(try await service.request(request)) { error in
-            XCTAssertEqual(error as! ServiceError, .wrongDateFormat(dateString: "invalid-date"))
+        let expectedDate = ISO8601DateFormatter().date(from: "2022-01-05T00:00:00Z")!
+        for dateString in ["2022-01-05", "2022-1-5"] {
+            let jsonString = """
+            {
+                "date": "\(dateString)"
+            }
+            """
+            try setUpService(responsesByUrl: [try request.asUrlRequest().url!: (data: Data(jsonString.utf8), type: .http(statusCode: 200))])
+            let response = try await service.request(request)
+            XCTAssertEqual(response.date, expectedDate, dateString)
+        }
+    }
+
+    func testDateDecoding_InvalidDate() async throws {
+        let request: Request<CrazyDatesResponse, ErrorResponse> = .getCrazyDates()
+        for dateString in ["invalid-date", "2022-02-30"] {
+            let jsonString = """
+            {
+                "date": "\(dateString)"
+            }
+            """
+            try setUpService(responsesByUrl: [try request.asUrlRequest().url!: (data: Data(jsonString.utf8), type: .http(statusCode: 200))])
+            await XCTAssertAsyncThrowsError(try await service.request(request)) { error in
+                XCTAssertEqual(error as! ServiceError, .wrongDateFormat(dateString: dateString))
+            }
         }
     }
 

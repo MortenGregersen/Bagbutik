@@ -49,12 +49,20 @@ public actor BagbutikService {
         let decoder = JSONDecoder()
         let dateFormatter = DateFormatter()
         dateFormatter.dateFormat = "yyyy-MM-dd'T'HH:mm:ss.SSSXXXXX"
+        let dateOnlyFormatter = DateFormatter()
+        dateOnlyFormatter.locale = Locale(identifier: "en_US_POSIX")
+        dateOnlyFormatter.calendar = Calendar(identifier: .gregorian)
+        dateOnlyFormatter.timeZone = TimeZone(secondsFromGMT: 0)
+        dateOnlyFormatter.dateFormat = "yyyy-MM-dd"
+        dateOnlyFormatter.isLenient = false
         decoder.dateDecodingStrategy = .custom { decoder in
             let container = try decoder.singleValueContainer()
             let dateString = try container.decode(String.self)
             if let date = ISO8601DateFormatter().date(from: dateString) {
                 return date
             } else if let date = dateFormatter.date(from: dateString) {
+                return date
+            } else if let date = dateOnlyFormatter.date(from: dateString) {
                 return date
             }
             throw ServiceError.wrongDateFormat(dateString: dateString)
