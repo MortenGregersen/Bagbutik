@@ -244,12 +244,12 @@ public struct XcodeOverview: Codable, Sendable {
 
                 public struct Points: Codable, Sendable {
                     public var errorMargin: Double?
-                    public var percentageBreakdown: PercentageBreakdown?
+                    public var percentageBreakdown: [PercentageBreakdown]?
                     public var value: Double?
                     public var version: String?
 
                     public init(errorMargin: Double? = nil,
-                                percentageBreakdown: PercentageBreakdown? = nil,
+                                percentageBreakdown: [PercentageBreakdown]? = nil,
                                 value: Double? = nil,
                                 version: String? = nil)
                     {
@@ -262,7 +262,11 @@ public struct XcodeOverview: Codable, Sendable {
                     public init(from decoder: Decoder) throws {
                         let container = try decoder.container(keyedBy: AnyCodingKey.self)
                         errorMargin = try container.decodeIfPresent(Double.self, forKey: "errorMargin")
-                        percentageBreakdown = try container.decodeIfPresent(PercentageBreakdown.self, forKey: "percentageBreakdown")
+                        do {
+                            percentageBreakdown = try container.decodeIfPresent([PercentageBreakdown].self, forKey: "percentageBreakdown")
+                        } catch DecodingError.typeMismatch(_, let context) where context.codingPath.count == container.codingPath.count + 1 {
+                            percentageBreakdown = try container.decodeIfPresent([PercentageBreakdown].Element.self, forKey: "percentageBreakdown").map { [$0] }
+                        }
                         value = try container.decodeIfPresent(Double.self, forKey: "value")
                         version = try container.decodeIfPresent(String.self, forKey: "version")
                     }

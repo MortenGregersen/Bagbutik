@@ -189,6 +189,35 @@ final class OperationTests: XCTestCase {
         XCTAssertEqual(getOperation?.errorResponseType, "ErrorResponse")
     }
 
+    func testDecodingXcodeOverviewResponseType() throws {
+        let json = #"""
+        {
+            "get": {
+                "operationId": "apps_performanceOverviews_getToManyRelated",
+                "responses": {
+                    "200": {
+                        "content": {
+                            "application/vnd.apple.xcode-overview+json": {
+                                "schema": { "$ref": "#/components/schemas/xcodeOverview" }
+                            }
+                        }
+                    },
+                    "400": {
+                        "content": {
+                            "application/json": {
+                                "schema": { "$ref": "#/components/schemas/ErrorResponse" }
+                            }
+                        }
+                    }
+                }
+            }
+        }
+        """#
+        let operations = try jsonDecoder.decode([String: BagbutikSpecDecoder.Operation].self, from: Data(json.utf8))
+
+        XCTAssertEqual(operations["get"]?.successResponseType, "XcodeOverview")
+    }
+
     func testDecodingEmptyResponseType() throws {
         // Given
         let json = #"""

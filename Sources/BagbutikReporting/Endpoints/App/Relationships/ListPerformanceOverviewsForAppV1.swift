@@ -20,7 +20,7 @@ public extension Request {
      - Returns: A ``Request`` to send to an instance of ``BagbutikService``
      */
     static func listPerformanceOverviewsForAppV1(id: String,
-                                                 filters: [ListPerformanceOverviewsForAppV1.Filter]? = nil) -> Request<EmptyResponse, ErrorResponse> {
+                                                 filters: [ListPerformanceOverviewsForAppV1.Filter]? = nil) -> Request<XcodeOverview, ErrorResponse> {
         .init(
             path: "/v1/apps/\(id)/performanceOverviews",
             method: .get,
