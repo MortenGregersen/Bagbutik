@@ -2,6 +2,103 @@
 import XCTest
 
 final class SpecTests: XCTestCase {
+    func testPerformanceReportingPatchesCorrectArrayShapesAndAreIdempotent() throws {
+        let breakdown = ObjectSchema(name: "PercentageBreakdown", url: "https://example.invalid/breakdown", properties: [
+            "subSystemLabel": .init(type: .simple(.string())),
+            "value": .init(type: .simple(.init(type: "Double"))),
+        ])
+        let referenceVersions = Property(type: .simple(.string()))
+        let percentageBreakdown = Property(type: .schema(breakdown))
+        var spec = try Spec(paths: [:], components: .init(schemas: performanceReportingSchemas(
+            referenceVersions: referenceVersions,
+            percentageBreakdown: percentageBreakdown)))
+
+        var expectedReferenceVersions = Property(type: .arrayOfSimple(.string()))
+        expectedReferenceVersions.acceptsSingleArrayElement = true
+        var expectedPercentageBreakdown = Property(type: .arrayOfSubSchema(breakdown))
+        expectedPercentageBreakdown.acceptsSingleArrayElement = true
+        let expected = performanceReportingSchemas(
+            referenceVersions: expectedReferenceVersions,
+            percentageBreakdown: expectedPercentageBreakdown)
+        let patchedLocations: [Spec.Location] = [
+            .topLevel(schemaName: "MetricsInsight"),
+            .topLevel(schemaName: "xcodeMetrics"),
+            .topLevel(schemaName: "xcodeOverview"),
+        ]
+
+        try spec.applyManualPatches()
+
+        // Compare the entire schemas to also check that the nested object fields and sibling
+        // properties survive the corrections.
+        XCTAssertEqual(spec.components.schemas, expected)
+        XCTAssertEqual(spec.patchedSchemasWithLocation.map(\.location), patchedLocations)
+        let patches = spec.patchedSchemasWithLocation
+
+        try spec.applyManualPatches()
+
+        XCTAssertEqual(spec.components.schemas, expected)
+        XCTAssertEqual(spec.patchedSchemasWithLocation, patches)
+    }
+
+    func testPerformanceReportingPatchesLeaveUnexpectedSchemaShapesIntact() throws {
+        var schemas = performanceReportingSchemas(
+            referenceVersions: .init(type: .simple(.string())),
+            percentageBreakdown: .init(type: .simple(.string())))
+        schemas["MetricsInsight"] = .object(.init(name: "MetricsInsight", url: "", properties: [
+            "metric": .init(type: .simple(.string())),
+        ]))
+        schemas["xcodeMetrics"] = .object(.init(name: "XcodeMetrics", url: "", properties: [
+            "productData": .init(type: .simple(.string())),
+        ]))
+        var spec = try Spec(paths: [:], components: .init(schemas: schemas))
+
+        try spec.applyManualPatches()
+
+        XCTAssertEqual(spec.components.schemas, schemas)
+        XCTAssertTrue(spec.patchedSchemasWithLocation.isEmpty)
+    }
+
+    private func performanceReportingSchemas(referenceVersions: Property, percentageBreakdown: Property) -> [String: Schema] {
+        let version = Property(type: .simple(.string()))
+        let points = ObjectSchema(name: "Points", url: "", properties: [
+            "percentageBreakdown": percentageBreakdown,
+            "value": .init(type: .simple(.init(type: "Double"))),
+            "version": version,
+        ])
+        let datasets = ObjectSchema(name: "Datasets", url: "", properties: [
+            "points": .init(type: .arrayOfSubSchema(points)),
+        ])
+        let metrics = ObjectSchema(name: "Metrics", url: "", properties: [
+            "datasets": .init(type: .arrayOfSubSchema(datasets)),
+        ])
+        let metricCategories = ObjectSchema(name: "MetricCategories", url: "", properties: [
+            "metrics": .init(type: .arrayOfSubSchema(metrics)),
+        ])
+        let productData = ObjectSchema(name: "ProductData", url: "", properties: [
+            "metricCategories": .init(type: .arrayOfSubSchema(metricCategories)),
+        ])
+        let sections = ObjectSchema(name: "Sections", url: "", properties: [
+            "datasets": .init(type: .arrayOfSubSchema(datasets)),
+        ])
+        let categories = ObjectSchema(name: "Categories", url: "", properties: [
+            "sections": .init(type: .arrayOfSubSchema(sections)),
+        ])
+        return [
+            "MetricsInsight": .object(.init(name: "MetricsInsight", url: "", properties: [
+                "referenceVersions": referenceVersions,
+                "latestVersion": version,
+            ])),
+            "xcodeMetrics": .object(.init(name: "XcodeMetrics", url: "", properties: [
+                "productData": .init(type: .arrayOfSubSchema(productData)),
+                "version": version,
+            ])),
+            "xcodeOverview": .object(.init(name: "XcodeOverview", url: "", properties: [
+                "categories": .init(type: .arrayOfSubSchema(categories)),
+                "version": version,
+            ])),
+        ]
+    }
+
     func testPatchBundleIdCapabilitiesPreservesFieldsAndOtherEndpoints() throws {
         let capabilitiesPath = "/v1/bundleIds/{id}/bundleIdCapabilities"
         let relationshipPath = "/v1/bundleIds/{id}/relationships/bundleIdCapabilities"
