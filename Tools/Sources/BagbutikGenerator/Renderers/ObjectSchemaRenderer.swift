@@ -61,6 +61,14 @@ public class ObjectSchemaRenderer: Renderer {
                     functionContent += propertiesInfo.decodableProperties.map { decodableProperty in
                         if decodableProperty.clearable {
                             "\(decodableProperty.name.safeName) = try container.decodeIfPresent(Clearable<\(decodableProperty.type)>.self, forKey: \"\(decodableProperty.name.idealName)\")"
+                        } else if decodableProperty.optional, decodableProperty.acceptsSingleArrayElement {
+                            """
+                            do {
+                                \(decodableProperty.name.safeName) = try container.decodeIfPresent(\(decodableProperty.type).self, forKey: "\(decodableProperty.name.idealName)")
+                            } catch DecodingError.typeMismatch(_, let context) where context.codingPath.count == container.codingPath.count + 1 {
+                                \(decodableProperty.name.safeName) = try container.decodeIfPresent(\(decodableProperty.type).Element.self, forKey: "\(decodableProperty.name.idealName)").map { [$0] }
+                            }
+                            """
                         } else if decodableProperty.optional {
                             "\(decodableProperty.name.safeName) = try container.decodeIfPresent(\(decodableProperty.type).self, forKey: \"\(decodableProperty.name.idealName)\")"
                         } else {
@@ -177,7 +185,8 @@ public class ObjectSchemaRenderer: Renderer {
                     type: $0.value.type.description,
                     optional: !objectSchema.requiredProperties.contains($0.key) && $0.key != "type",
                     nullCodable: propertyName.safeName == "data" && type == "Data" || type == "[Data]" || type == "[Item]",
-                    clearable: $0.value.clearable)
+                    clearable: $0.value.clearable,
+                    acceptsSingleArrayElement: $0.value.acceptsSingleArrayElement)
             }
             decodableProperties = encodableProperties.filter { !hasTypeConstant || $0.name.idealName != "type" }
         }
@@ -328,5 +337,6 @@ public class ObjectSchemaRenderer: Renderer {
         let optional: Bool
         let nullCodable: Bool
         let clearable: Bool
+        let acceptsSingleArrayElement: Bool
     }
 }

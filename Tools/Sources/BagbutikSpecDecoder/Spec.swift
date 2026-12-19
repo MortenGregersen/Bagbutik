@@ -167,6 +167,18 @@ public struct Spec: Decodable {
         // Remove all paths with no operations
         paths = paths.filter { !$0.value.operations.isEmpty }
 
+        // The API returns arrays for these fields, which the spec describes as single values.
+        // Keep accepting single values for callers decoding previously encoded models.
+        if case .object(var insight) = components.schemas["MetricsInsight"],
+           insight.properties["referenceVersions"] != nil {
+            insight.properties["referenceVersions"]?.type = .arrayOfSimple(.string())
+            insight.properties["referenceVersions"]?.acceptsSingleArrayElement = true
+            components.schemas["MetricsInsight"] = .object(insight)
+            addPatchedSchema(.object(insight), location: .topLevel(schemaName: "MetricsInsight"))
+        }
+        patchPercentageBreakdown(in: "xcodeMetrics", pointPath: ["productData", "metricCategories", "metrics", "datasets", "points"])
+        patchPercentageBreakdown(in: "xcodeOverview", pointPath: ["categories", "sections", "datasets", "points"])
+
         // FB25354273: The live API rejects `limit` for this relationship with PARAMETER_ERROR.ILLEGAL.
         // Observed October 28, 2026, although Apple's spec declares the parameter.
         let capabilitiesPath = "/v1/bundleIds/{id}/bundleIdCapabilities"
@@ -398,6 +410,30 @@ public struct Spec: Decodable {
 
         // Remove "StringToStringMap" - this is replaced with a [String: String] in the generated code
         components.schemas.removeValue(forKey: "StringToStringMap")
+    }
+
+    private mutating func patchPercentageBreakdown(in schemaName: String, pointPath: [String]) {
+        guard case .object(var schema) = components.schemas[schemaName],
+              Self.patchPercentageBreakdown(in: &schema, pointPath: pointPath[...]) else { return }
+        components.schemas[schemaName] = .object(schema)
+        addPatchedSchema(.object(schema), location: .topLevel(schemaName: schemaName))
+    }
+
+    private static func patchPercentageBreakdown(in schema: inout ObjectSchema, pointPath: ArraySlice<String>) -> Bool {
+        if let propertyName = pointPath.first {
+            guard case .arrayOfSubSchema(var child) = schema.properties[propertyName]?.type,
+                  patchPercentageBreakdown(in: &child, pointPath: pointPath.dropFirst()) else { return false }
+            schema.properties[propertyName]?.type = .arrayOfSubSchema(child)
+            return true
+        }
+        switch schema.properties["percentageBreakdown"]?.type {
+        case .schema(let breakdown), .arrayOfSubSchema(let breakdown):
+            schema.properties["percentageBreakdown"]?.type = .arrayOfSubSchema(breakdown)
+            schema.properties["percentageBreakdown"]?.acceptsSingleArrayElement = true
+            return true
+        default:
+            return false
+        }
     }
 
     public func resolveSchema(at location: Location) -> Schema? {

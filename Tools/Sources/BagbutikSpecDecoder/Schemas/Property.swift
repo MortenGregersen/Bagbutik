@@ -6,6 +6,8 @@ public struct Property: Equatable, Sendable {
     public let deprecated: Bool
     /// Tells if the property can be cleared (in update requests)
     public let clearable: Bool
+    /// Accepts the former single value when decoding an optional array.
+    public var acceptsSingleArrayElement = false
 
     /**
      Initialize a new property

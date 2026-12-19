@@ -34,7 +34,7 @@ public struct MetricsInsight: Codable, Sendable {
     public var metric: String?
     public var metricCategory: MetricCategory?
     public var populations: [Populations]?
-    public var referenceVersions: String?
+    public var referenceVersions: [String]?
     public var subSystemLabel: String?
     public var summaryString: String?
 
@@ -44,7 +44,7 @@ public struct MetricsInsight: Codable, Sendable {
                 metric: String? = nil,
                 metricCategory: MetricCategory? = nil,
                 populations: [Populations]? = nil,
-                referenceVersions: String? = nil,
+                referenceVersions: [String]? = nil,
                 subSystemLabel: String? = nil,
                 summaryString: String? = nil)
     {
@@ -67,7 +67,11 @@ public struct MetricsInsight: Codable, Sendable {
         metric = try container.decodeIfPresent(String.self, forKey: "metric")
         metricCategory = try container.decodeIfPresent(MetricCategory.self, forKey: "metricCategory")
         populations = try container.decodeIfPresent([Populations].self, forKey: "populations")
-        referenceVersions = try container.decodeIfPresent(String.self, forKey: "referenceVersions")
+        do {
+            referenceVersions = try container.decodeIfPresent([String].self, forKey: "referenceVersions")
+        } catch DecodingError.typeMismatch(_, let context) where context.codingPath.count == container.codingPath.count + 1 {
+            referenceVersions = try container.decodeIfPresent([String].Element.self, forKey: "referenceVersions").map { [$0] }
+        }
         subSystemLabel = try container.decodeIfPresent(String.self, forKey: "subSystemLabel")
         summaryString = try container.decodeIfPresent(String.self, forKey: "summaryString")
     }
