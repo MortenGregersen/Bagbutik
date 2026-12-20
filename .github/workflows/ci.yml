@@ -87,12 +87,12 @@ jobs:
         files: ${{ steps.test_results.outputs.path }}
         report_type: test_results
   build-apple-minimum:
-    name: Build and Test (Xcode 16)
+    name: Build and Test (Xcode 16.3)
     runs-on: macos-15
     permissions:
       contents: read
     env:
-      DEVELOPER_DIR: /Applications/Xcode_16.app/Contents/Developer
+      DEVELOPER_DIR: /Applications/Xcode_16.3.app/Contents/Developer
     steps:
     - uses: actions/checkout@v7.0.1
     - name: Print Xcode & Swift Version
@@ -104,24 +104,15 @@ jobs:
     - name: Test Maintainer Tools
       run: swift test -v --package-path Tools
   build-linux:
-    name: Build and Test (Linux) - Swift ${{ matrix.swift }}, Crypto ${{ matrix.crypto }}
+    name: Build and Test (Linux) - Swift ${{ matrix.swift }}
     runs-on: ${{ matrix.os || 'ubuntu-24.04' }}
     permissions:
       contents: read
     strategy:
       matrix:
+        swift: ["6.1", "6.2", "6.3", "6.4"]
         include:
-          # Swift Crypto 4 requires Swift 6.1 or later.
-          - swift: "6.0"
-            crypto: "3.15.1"
-          - swift: "6.1"
-            crypto: "4.5.2"
-          - swift: "6.2"
-            crypto: "4.5.2"
-          - swift: "6.3"
-            crypto: "4.5.2"
           - swift: "6.4"
-            crypto: "4.5.2"
             os: ubuntu-26.04
     steps:
     - uses: vapor/swiftly-action@v0.2.1
@@ -134,12 +125,8 @@ jobs:
       with:
         toolchain: ${{ matrix.swift }}
     - uses: actions/checkout@v7.0.1
-    - name: Resolve Swift Crypto
-      run: |
-        swift package resolve
-        swift package resolve swift-crypto --version "${{ matrix.crypto }}"
     - name: Test
-      run: swift test -v --force-resolved-versions
+      run: swift test -v
     - name: Test Maintainer Tools
       run: swift test -v --package-path Tools
   build-android:

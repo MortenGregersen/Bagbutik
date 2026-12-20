@@ -76,6 +76,7 @@ This split matters when navigating the codebase. If you want to understand runti
 
 Bagbutik is primarily distributed as a **source based Swift package** using
 [Swift Package Manager](https://www.swift.org/package-manager).
+The source package requires Swift 6.1 or later (Xcode 16.3 or later on Apple platforms) and Swift Crypto 4.x.
 
 For advanced use cases, a prebuilt **XCFramework** is also provided.
 Using the XCFramework is **optional** and does not replace the source based package.
