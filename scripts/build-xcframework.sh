@@ -361,7 +361,7 @@ write_binary_package_manifest() {
   local module
 
   cat > "$INTEGRATION_DIR/BagbutikBinaryPackage/Package.swift" <<'PACKAGE_EOF'
-// swift-tools-version:6.0
+// swift-tools-version:6.1
 
 import PackageDescription
 
@@ -414,7 +414,7 @@ prepare_binary_client() {
 
   mkdir -p "$INTEGRATION_DIR/${client}BinaryClient/Sources/${client}BinaryClient"
   cat > "$INTEGRATION_DIR/${client}BinaryClient/Package.swift" <<EOF
-// swift-tools-version:6.0
+// swift-tools-version:6.1
 
 import PackageDescription
 
