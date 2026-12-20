@@ -104,15 +104,19 @@ jobs:
     - name: Test Maintainer Tools
       run: swift test -v --package-path Tools
   build-linux:
-    name: Build and Test (Linux) - Swift ${{ matrix.swift }}
+    name: Build and Test (Linux) - Swift ${{ matrix.swift }}, Crypto ${{ matrix.crypto }}
     runs-on: ${{ matrix.os || 'ubuntu-24.04' }}
     permissions:
       contents: read
     strategy:
       matrix:
         swift: ["6.0", "6.1", "6.2", "6.3", "6.4"]
+        crypto: ["3.15.1"]
         include:
           - swift: "6.4"
+            os: ubuntu-26.04
+          - swift: "6.4"
+            crypto: "4.5.2"
             os: ubuntu-26.04
     steps:
     - uses: vapor/swiftly-action@v0.2.1
@@ -125,8 +129,12 @@ jobs:
       with:
         toolchain: ${{ matrix.swift }}
     - uses: actions/checkout@v7.0.1
+    - name: Resolve Swift Crypto
+      run: |
+        swift package resolve
+        swift package resolve swift-crypto --version "${{ matrix.crypto }}"
     - name: Test
-      run: swift test -v
+      run: swift test -v --force-resolved-versions
     - name: Test Maintainer Tools
       run: swift test -v --package-path Tools
   build-android:
